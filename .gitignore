@@ -1,0 +1,5 @@
+.ansible/
+.direnv/
+*.tar.gz
+__pycache__/
+.ruff_cache/

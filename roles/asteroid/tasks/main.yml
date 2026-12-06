@@ -1,0 +1,24 @@
+- name: Get asteroid
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/"
+    headers: "{{ marvin_headers }}"
+  check_mode: false
+  register: _asteroid_current
+
+- name: Update asteroid settings
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/"
+    method: PATCH
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: "{{ asteroid_settings | head1328.uberspace.marvin_changed(_asteroid_current.json) }}"
+  register: _asteroid_patch
+  changed_when: true
+  when: asteroid_settings | head1328.uberspace.marvin_changed(_asteroid_current.json) | length > 0
+
+- name: Wait for asteroid settings
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ [_asteroid_patch] }}"

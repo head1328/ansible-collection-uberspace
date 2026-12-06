@@ -1,0 +1,28 @@
+- name: List tool versions
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: toolversions/
+
+- name: Set tool versions
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/toolversions/{{ item.key }}/"
+    method: PATCH
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body:
+      version: "{{ item.value | string }}"
+  loop: "{{ tool_versions | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+  register: _tool_versions_patch
+  changed_when: true
+  when: (marvin_list | selectattr('tool', 'equalto', item.key) | map(attribute='version') | first | default('')) != (item.value | string)
+
+- name: Wait for tool versions
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _tool_versions_patch.results }}"

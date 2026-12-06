@@ -1,0 +1,50 @@
+- name: List SSH keys
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: sshkeys/
+
+- name: Plan API SSH keys
+  ansible.builtin.set_fact:
+    _ssh_plan: >-
+      {{ ssh_keys | map('head1328.uberspace.marvin_sshkey') | selectattr('key_type', 'in', ssh_api_key_types)
+         | head1328.uberspace.marvin_plan(marvin_list, ['key_type', 'key']) }}
+
+- name: Report undeclared SSH keys
+  ansible.builtin.debug:
+    var: _ssh_plan.delete
+  when: not marvin_purge and _ssh_plan.delete | length > 0
+
+- name: Add SSH keys
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/sshkeys/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: "{{ item }}"
+    status_code: 201
+  loop: "{{ _ssh_plan.create }}"
+  loop_control:
+    label: "{{ item.key_comment or item.key_type }}"
+  register: _ssh_create
+  changed_when: true
+
+- name: Remove undeclared SSH keys
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/sshkeys/{{ item.pk }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _ssh_plan.delete if marvin_purge else [] }}"
+  loop_control:
+    label: "{{ item.key_comment or item.key_type }}"
+  register: _ssh_delete
+  changed_when: true
+
+- name: Wait for SSH keys
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _ssh_create.results + _ssh_delete.results }}"

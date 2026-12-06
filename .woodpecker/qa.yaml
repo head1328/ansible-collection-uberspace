@@ -1,0 +1,27 @@
+when:
+  - event: pull_request
+  - event: [push, manual]
+    branch: main
+
+steps:
+  - name: pre-commit
+    image: public.ecr.aws/docker/library/python:3.15
+    commands:
+      - pip install pre-commit
+      - pre-commit run --all-files --show-diff-on-failure
+
+  - name: ansible-test
+    image: public.ecr.aws/docker/library/python:3.15
+    commands:
+      - pip install ansible-core
+      - mkdir -p /tmp/collections/ansible_collections/head1328
+      - cp -a . /tmp/collections/ansible_collections/head1328/uberspace
+      - cd /tmp/collections/ansible_collections/head1328/uberspace
+      - ansible-test sanity --python 3.15 --requirements
+      - ansible-test units --python 3.15 --requirements
+
+  - name: build
+    image: public.ecr.aws/docker/library/python:3.15
+    commands:
+      - pip install ansible-core
+      - ansible-galaxy collection build

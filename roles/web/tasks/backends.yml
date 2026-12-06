@@ -1,0 +1,62 @@
+- name: List web backends
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: webbackends/
+
+# Marvin offers no PATCH for backends, updates run as delete plus create.
+- name: Plan web backends
+  vars:
+    _desired: "{{ web_domains | head1328.uberspace.marvin_children('backends', 'domain', {'port': none, 'remove_prefix': false}) }}"
+    _plan: "{{ _desired | head1328.uberspace.marvin_plan(marvin_list, ['domain', 'path'], ['destination', 'port', 'remove_prefix']) }}"
+  ansible.builtin.set_fact:
+    _web_backends_plan:
+      create: "{{ _plan.create + _plan.modify | map(attribute='desired') | list }}"
+      delete: "{{ (_plan.delete if marvin_purge else []) + _plan.modify | map(attribute='existing') | list }}"
+      undeclared: "{{ _plan.delete }}"
+
+- name: Report undeclared web backends
+  ansible.builtin.debug:
+    msg: "{{ _web_backends_plan.undeclared | map(attribute='domain') | zip(_web_backends_plan.undeclared | map(attribute='path')) | map('join', '') }}"
+  when: not marvin_purge and _web_backends_plan.undeclared | length > 0
+
+- name: Remove web backends
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/{{ item.domain }}/backends/{{ item.path }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _web_backends_plan.delete }}"
+  loop_control:
+    label: "{{ item.domain }}{{ item.path }}"
+  register: _web_backends_delete
+  changed_when: true
+
+- name: Wait for removed web backends
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _web_backends_delete.results }}"
+
+- name: Add web backends
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/{{ item.domain }}/backends/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: "{{ item }}"
+    status_code: 201
+  loop: "{{ _web_backends_plan.create }}"
+  loop_control:
+    label: "{{ item.domain }}{{ item.path }}"
+  register: _web_backends_create
+  changed_when: true
+
+- name: Wait for added web backends
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _web_backends_create.results }}"

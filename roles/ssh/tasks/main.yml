@@ -1,0 +1,5 @@
+- name: API keys
+  ansible.builtin.import_tasks: api.yml
+
+- name: Self-managed keys
+  ansible.builtin.import_tasks: file.yml

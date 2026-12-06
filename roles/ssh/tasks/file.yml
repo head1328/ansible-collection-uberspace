@@ -1,0 +1,11 @@
+- name: Manage self-managed keys block
+  vars:
+    _api_type_regex: "^({{ ssh_api_key_types | map('regex_escape') | join('|') }}) "
+    _keys: "{{ ssh_keys | map('trim') | reject('match', _api_type_regex) | list }}"
+  ansible.builtin.blockinfile:
+    path: ~/.ssh/authorized_keys
+    marker: "# {mark} ANSIBLE MANAGED BLOCK head1328.uberspace.ssh"
+    block: "{{ _keys | join('\n') }}"
+    state: "{{ 'present' if _keys | length > 0 else 'absent' }}"
+    create: true
+    mode: "0600"

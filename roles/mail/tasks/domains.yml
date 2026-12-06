@@ -1,0 +1,51 @@
+- name: List mail domains
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: maildomains/
+
+- name: Plan mail domains
+  ansible.builtin.set_fact:
+    _mail_domains_plan: "{{ mail_domains | head1328.uberspace.marvin_plan(marvin_list, ['name']) }}"
+
+- name: Report undeclared mail domains
+  ansible.builtin.debug:
+    msg: "{{ _mail_domains_plan.delete | map(attribute='name') }}"
+  when: not marvin_purge and _mail_domains_plan.delete | length > 0
+
+- name: Add mail domains
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body:
+      name: "{{ item.name }}"
+    status_code: 201
+  loop: "{{ _mail_domains_plan.create }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _mail_domains_create
+  changed_when: true
+
+- name: Wait for added mail domains
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _mail_domains_create.results }}"
+
+- name: Get mail domain DNS state
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: maildomains/
+
+- name: Report mail domains with invalid DNS
+  ansible.builtin.debug:
+    msg: "{{ item.name }}: {{ item.dns_state | default('') }}, token {{ item.dns_validation_token }} {{ item.dns_error | default('') or '' }}"
+  loop: "{{ marvin_list | rejectattr('dns_state', 'in', ['VALID', 'IGNORED']) }}"
+  loop_control:
+    label: "{{ item.name }}"

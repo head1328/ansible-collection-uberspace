@@ -1,0 +1,2 @@
+# Delete API resources that are not declared.
+marvin_purge: false

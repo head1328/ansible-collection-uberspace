@@ -1,0 +1,73 @@
+- name: List mail users
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: mailusers/
+
+- name: Plan mail users
+  vars:
+    _defaults:
+      keep_forwards: false
+      is_catchall: false
+      comment: ""
+  ansible.builtin.set_fact:
+    _mail_users_desired: "{{ mail_domains | head1328.uberspace.marvin_children('users', 'domain', _defaults) }}"
+    _mail_users_plan: >-
+      {{ mail_domains | head1328.uberspace.marvin_children('users', 'domain', _defaults)
+         | head1328.uberspace.marvin_plan(marvin_list, ['domain', 'name'], ['keep_forwards', 'is_catchall', 'comment']) }}
+
+- name: Report undeclared mail users
+  ansible.builtin.debug:
+    msg: "{{ _mail_users_plan.delete | map(attribute='mailaddr') }}"
+  when: not marvin_purge and _mail_users_plan.delete | length > 0
+
+# The password is only sent on creation, the API returns no comparable value.
+- name: Add mail users
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.domain }}/users/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: "{{ item | dict2items | rejectattr('key', 'in', ['forwards']) | items2dict }}"
+    status_code: 201
+  loop: "{{ _mail_users_plan.create }}"
+  loop_control:
+    label: "{{ item.name }}@{{ item.domain }}"
+  register: _mail_users_create
+  changed_when: true
+
+- name: Update mail users
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.desired.domain }}/users/{{ item.desired.name }}/"
+    method: PATCH
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: >-
+      {{ item.desired | dict2items
+         | selectattr('key', 'in', ['keep_forwards', 'is_catchall', 'comment']) | items2dict
+         | head1328.uberspace.marvin_changed(item.existing) }}
+  loop: "{{ _mail_users_plan.modify }}"
+  loop_control:
+    label: "{{ item.desired.name }}@{{ item.desired.domain }}"
+  register: _mail_users_update
+  changed_when: true
+
+- name: Remove undeclared mail users
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.domain.name }}/users/{{ item.name }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _mail_users_plan.delete if marvin_purge else [] }}"
+  loop_control:
+    label: "{{ item.mailaddr }}"
+  register: _mail_users_delete
+  changed_when: true
+
+- name: Wait for mail users
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _mail_users_create.results + _mail_users_update.results + _mail_users_delete.results }}"

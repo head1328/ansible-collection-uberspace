@@ -1,0 +1,27 @@
+- name: Mail domains
+  ansible.builtin.import_tasks: domains.yml
+
+- name: Mail users
+  ansible.builtin.import_tasks: users.yml
+
+- name: Mail forwards
+  ansible.builtin.import_tasks: forwards.yml
+
+- name: Remove undeclared mail domains
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.name }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _mail_domains_plan.delete if marvin_purge else [] }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _mail_domains_delete
+  changed_when: true
+
+- name: Wait for removed mail domains
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _mail_domains_delete.results }}"

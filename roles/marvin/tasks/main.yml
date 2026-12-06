@@ -1,0 +1,21 @@
+- name: Read Marvin client config
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - /usr/local/etc/marvin_client.toml
+    - "/readonly/{{ ansible_user }}/marvin_client.toml"
+  register: _marvin_toml
+
+- name: Set Marvin API facts
+  vars:
+    _host_toml: "{{ _marvin_toml.results[0].content | b64decode }}"
+    _user_toml: "{{ _marvin_toml.results[1].content | b64decode }}"
+    _base_url: "{{ _host_toml | regex_search('^base_url\\s*=\\s*[\"\\'](.+)[\"\\']', '\\1', multiline=True) | first }}"
+    _api_key: "{{ _user_toml | regex_search('^api_key\\s*=\\s*[\"\\'](.+)[\"\\']', '\\1', multiline=True) | first }}"
+    _api_root: "{{ _base_url | regex_replace('/api/.*$', '') | regex_replace('/$', '') }}"
+  ansible.builtin.set_fact:
+    marvin_url: "{{ _api_root }}/api/v1/external/asteroids/{{ ansible_user }}"
+    marvin_events_url: "{{ _api_root }}/api/v1/common/events"
+    marvin_headers:
+      Authorization: "Api-Key {{ _api_key }}"
+  no_log: true

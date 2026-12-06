@@ -1,0 +1,62 @@
+- name: List web headers
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: webheaders/
+
+- name: Plan web headers
+  vars:
+    _plan: >-
+      {{ web_domains | head1328.uberspace.marvin_children('headers', 'domain')
+         | head1328.uberspace.marvin_plan(marvin_list, ['domain', 'path', 'name'], ['value']) }}
+  ansible.builtin.set_fact:
+    _web_headers_plan:
+      create: "{{ _plan.create + _plan.modify | map(attribute='desired') | list }}"
+      delete: "{{ (_plan.delete if marvin_purge else []) + _plan.modify | map(attribute='existing') | list }}"
+      undeclared: "{{ _plan.delete }}"
+
+- name: Report undeclared web headers
+  ansible.builtin.debug:
+    var: _web_headers_plan.undeclared
+  when: not marvin_purge and _web_headers_plan.undeclared | length > 0
+
+- name: Remove web headers
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/{{ item.domain }}/headers/{{ item.pk }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _web_headers_plan.delete }}"
+  loop_control:
+    label: "{{ item.domain }}{{ item.path }} {{ item.name }}"
+  register: _web_headers_delete
+  changed_when: true
+
+- name: Wait for removed web headers
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _web_headers_delete.results }}"
+
+- name: Add web headers
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/{{ item.domain }}/headers/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body: "{{ item }}"
+    status_code: 201
+  loop: "{{ _web_headers_plan.create }}"
+  loop_control:
+    label: "{{ item.domain }}{{ item.path }} {{ item.name }}"
+  register: _web_headers_create
+  changed_when: true
+
+- name: Wait for added web headers
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _web_headers_create.results }}"

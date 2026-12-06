@@ -1,0 +1,14 @@
+# Expects marvin_results: registered uri loop results of write requests.
+- name: Wait for Marvin events
+  ansible.builtin.uri:
+    url: "{{ marvin_events_url }}/{{ item }}/"
+    headers: "{{ marvin_headers }}"
+  register: _marvin_event
+  until: _marvin_event.json.state in ['DONE', 'FAILED', 'SKIPPED']
+  retries: 150
+  delay: 2
+  failed_when: _marvin_event.json.state == 'FAILED'
+  loop: >-
+    {{ marvin_results | selectattr('x_marvin_event_id', 'defined')
+       | map(attribute='x_marvin_event_id') | join(',') | split(',')
+       | map('trim') | reject('equalto', '') | list }}

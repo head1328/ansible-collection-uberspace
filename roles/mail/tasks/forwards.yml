@@ -1,0 +1,51 @@
+- name: List mail users with forwards
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: mailusers/
+
+- name: Plan mail forwards
+  ansible.builtin.set_fact:
+    _mail_forwards_plan: >-
+      {{ _mail_users_desired | head1328.uberspace.marvin_mail_forwards
+         | head1328.uberspace.marvin_plan(marvin_list | head1328.uberspace.marvin_mail_forwards, ['domain', 'user', 'destination']) }}
+
+- name: Report undeclared mail forwards
+  ansible.builtin.debug:
+    var: _mail_forwards_plan.delete
+  when: not marvin_purge and _mail_forwards_plan.delete | length > 0
+
+- name: Add mail forwards
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.domain }}/users/{{ item.user }}/forwards/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body:
+      destination: "{{ item.destination }}"
+    status_code: 201
+  loop: "{{ _mail_forwards_plan.create }}"
+  loop_control:
+    label: "{{ item.user }}@{{ item.domain }} to {{ item.destination }}"
+  register: _mail_forwards_create
+  changed_when: true
+
+- name: Remove undeclared mail forwards
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/maildomains/{{ item.domain }}/users/{{ item.user }}/forwards/{{ item.destination }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _mail_forwards_plan.delete if marvin_purge else [] }}"
+  loop_control:
+    label: "{{ item.user }}@{{ item.domain }} to {{ item.destination }}"
+  register: _mail_forwards_delete
+  changed_when: true
+
+- name: Wait for mail forwards
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _mail_forwards_create.results + _mail_forwards_delete.results }}"

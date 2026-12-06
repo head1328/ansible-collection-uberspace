@@ -1,0 +1,15 @@
+- name: List {{ marvin_list_path }}
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/{{ marvin_list_path }}?limit=1000"
+    headers: "{{ marvin_headers }}"
+  check_mode: false
+  register: _marvin_list
+
+- name: Fail on truncated list {{ marvin_list_path }}
+  ansible.builtin.assert:
+    that: _marvin_list.json.next is none
+    quiet: true
+
+- name: Store {{ marvin_list_path }}
+  ansible.builtin.set_fact:
+    marvin_list: "{{ _marvin_list.json.results }}"

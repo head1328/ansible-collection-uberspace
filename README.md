@@ -1,6 +1,118 @@
+<img src="https://dashboard.uberspace.de/static/img/logos/uberspace-logo-red_grey.svg" alt="Uberspace" width="300">
+
 # head1328.uberspace
 
-Ansible collection for the declarative configuration of Uberspace 8 asteroids. It uses the Marvin API and manages the asteroid over SSH where the API has no endpoint, e.g. SSH key types the API does not accept.
+[![CI](https://ci.codeberg.org/api/badges/18531/status.svg?branch=main)](https://ci.codeberg.org/repos/18531)
+[![Release](https://img.shields.io/gitea/v/release/head1328/ansible-collection-uberspace?gitea_url=https%3A%2F%2Fcodeberg.org)](https://codeberg.org/head1328/ansible-collection-uberspace/releases)
+[![Ansible Galaxy](https://img.shields.io/badge/Ansible%20Galaxy-head1328.uberspace-blue)](https://galaxy.ansible.com/ui/repo/published/head1328/uberspace/)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](./LICENSE)
+[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://codeberg.org/head1328/renovate-config)
+
+Ansible collection for the declarative configuration of Uberspace 8 asteroids.
+It uses the Marvin API and manages the asteroid over SSH where the API has no endpoint,
+e.g. SSH key types the API does not accept.
+
+The first SSH key has to be added in the dashboard.
+
+## Usage
+
+`requirements.yml`:
+
+```yaml
+collections:
+  - name: head1328.uberspace
+```
+
+`inventory/hosts.yml`:
+
+```yaml
+all:
+  hosts:
+    <username>:
+      ansible_host: <hostname>
+      ansible_user: <username>
+```
+
+```sh
+ansible-galaxy collection install -r requirements.yml
+```
+
+```sh
+ansible-playbook head1328.uberspace.site --check
+```
+
+`--check` lists undeclared resources and what would change. Undeclared resources are only deleted with `marvin_purge: true`.
+
+## host_vars
+
+```yaml
+marvin_purge: false
+
+asteroid_settings:
+  flag_log_php_error: true
+
+ssh_keys:
+  - <type> AAAA... user@client-01
+
+tool_versions:
+  php: "<version>"
+
+web_domains:
+  - name: example.com
+    backends:
+      - path: /
+        destination: APACHE
+      - path: /api
+        destination: PORT
+        port: 8080
+        remove_prefix: true
+    headers:
+      - path: /
+        name: X-Frame-Options
+        value: DENY
+
+mail_domains:
+  - name: example.com
+    users:
+      - name: info
+        password: "{{ vault_mail_passwords['info@example.com'] }}"
+        keep_forwards: true
+        forwards:
+          - info@example.org
+```
+
+SSH keys of a type the Marvin API accepts are managed via the API.
+Types the API does not accept (currently e.g. post-quantum `ssh-mldsa44-ed25519`)
+go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are left untouched.
+
+Mail passwords are only sent when a user is created. Keep them in an encrypted `host_vars/<username>/vault.yml`.
+
+## Development
+
+The Nix devShell provides Ansible, ansible-lint and pre-commit. Install the hooks once:
+
+```sh
+pre-commit install
+```
+
+Run `ansible-test` sanity and unit tests:
+
+```sh
+nix run .#test
+```
+
+## Contributing
+
+Bug reports and patches are welcome at
+<https://codeberg.org/head1328/ansible-collection-uberspace/issues>.
+
+## Funding
+
+Donation links are behind the Sponsor button on Codeberg and GitHub.
+If money isn't your thing: a star on
+[Codeberg](https://codeberg.org/head1328/ansible-collection-uberspace),
+or a quick word to someone whose asteroid could use it, helps just as
+much.
 
 ## Authors
 

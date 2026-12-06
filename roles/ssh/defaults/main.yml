@@ -1,0 +1,2 @@
+# Public keys in OpenSSH format: "<type> <key> [comment]"
+ssh_keys: []

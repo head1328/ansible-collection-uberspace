@@ -1,0 +1,29 @@
+namespace: head1328
+name: uberspace
+version: 0.1.0
+readme: README.md
+authors:
+  - head1328
+description: Declarative configuration of Uberspace 8 asteroids via the Marvin API and over SSH where no API exists
+license:
+  - GPL-3.0-or-later
+repository: https://codeberg.org/head1328/ansible-collection-uberspace
+issues: https://codeberg.org/head1328/ansible-collection-uberspace/issues
+tags:
+  - infrastructure
+  - uberspace
+  - hosting
+build_ignore:
+  - .direnv
+  - .envrc
+  - flake.nix
+  - flake.lock
+  - .ansible-lint
+  - .editorconfig
+  - .github
+  - .markdownlint-cli2.jsonc
+  - .pre-commit-config.yaml
+  - .woodpecker
+  - .yamllint
+  - ruff.toml
+  - "*.tar.gz"

@@ -1,0 +1,63 @@
+- name: List web domains
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: webdomains/
+
+- name: Plan web domains
+  ansible.builtin.set_fact:
+    _web_domains_plan: "{{ web_domains | head1328.uberspace.marvin_plan(marvin_list, ['name']) }}"
+
+- name: Report undeclared web domains
+  ansible.builtin.debug:
+    msg: "{{ _web_domains_plan.delete | map(attribute='name') }}"
+  when: not marvin_purge and _web_domains_plan.delete | length > 0
+
+- name: Add web domains
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/"
+    method: POST
+    headers: "{{ marvin_headers }}"
+    body_format: json
+    body:
+      name: "{{ item.name }}"
+    status_code: 201
+  loop: "{{ _web_domains_plan.create }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _web_domains_create
+  changed_when: true
+
+- name: Remove undeclared web domains
+  ansible.builtin.uri:
+    url: "{{ marvin_url }}/webdomains/{{ item.name }}/"
+    method: DELETE
+    headers: "{{ marvin_headers }}"
+    status_code: 204
+  loop: "{{ _web_domains_plan.delete if marvin_purge else [] }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _web_domains_delete
+  changed_when: true
+
+- name: Wait for web domains
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: wait
+  vars:
+    marvin_results: "{{ _web_domains_create.results + _web_domains_delete.results }}"
+
+- name: Get web domain DNS state
+  ansible.builtin.include_role:
+    name: head1328.uberspace.marvin
+    tasks_from: list
+  vars:
+    marvin_list_path: webdomains/
+
+- name: Report web domains with invalid DNS
+  ansible.builtin.debug:
+    msg: "{{ item.name }}: {{ item.dns_state }}, token {{ item.dns_validation_token }} {{ item.dns_error or '' }}"
+  loop: "{{ marvin_list | rejectattr('dns_state', 'in', ['VALID', 'IGNORED']) }}"
+  loop_control:
+    label: "{{ item.name }}"

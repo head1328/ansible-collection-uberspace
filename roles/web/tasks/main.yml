@@ -1,0 +1,8 @@
+- name: Web domains
+  ansible.builtin.import_tasks: domains.yml
+
+- name: Web backends
+  ansible.builtin.import_tasks: backends.yml
+
+- name: Web headers
+  ansible.builtin.import_tasks: headers.yml

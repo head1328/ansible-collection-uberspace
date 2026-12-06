@@ -1,0 +1,9 @@
+# Key types accepted by the Marvin API (KeyTypeEnum), all others go to ~/.ssh/authorized_keys.
+ssh_api_key_types:
+  - ssh-ed25519
+  - sk-ssh-ed25519@openssh.com
+  - ecdsa-sha2-nistp256
+  - ecdsa-sha2-nistp384
+  - ecdsa-sha2-nistp521
+  - sk-ecdsa-sha2-nistp256@openssh.com
+  - ssh-rsa
