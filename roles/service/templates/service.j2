@@ -1,0 +1,14 @@
+# Managed by head1328.uberspace.service
+[Unit]
+Description={{ item.name }}
+
+[Service]
+ExecStart={{ item.command }}
+{% if item.workdir is defined %}
+WorkingDirectory={{ item.workdir }}
+{% endif %}
+EnvironmentFile=%h/.config/systemd/user/{{ item.name }}.env
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

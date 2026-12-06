@@ -6,5 +6,6 @@
     - head1328.uberspace.asteroid
     - head1328.uberspace.ssh
     - head1328.uberspace.tool
+    - head1328.uberspace.service
     - head1328.uberspace.web
     - head1328.uberspace.mail

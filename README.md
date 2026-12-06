@@ -57,6 +57,13 @@ ssh_keys:
 tool_versions:
   php: "<version>"
 
+service_units:
+  - name: example
+    command: "%h/example/example --port 8080"
+    workdir: "%h/example"
+    environment:
+      EXAMPLE_TOKEN: "{{ vault_example_token }}"
+
 web_domains:
   - name: example.com
     backends:
@@ -84,6 +91,9 @@ mail_domains:
 SSH keys of a type the Marvin API accepts are managed via the API.
 Types the API does not accept (currently e.g. post-quantum `ssh-mldsa44-ed25519`)
 go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are left untouched.
+
+Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
+`0600`. Undeclared units are only removed with `marvin_purge: true`, and only if this collection created them.
 
 Mail passwords are only sent when a user is created. Keep them in an encrypted `host_vars/<username>/vault.yml`.
 
