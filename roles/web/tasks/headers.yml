@@ -5,11 +5,13 @@
   vars:
     marvin_list_path: webheaders/
 
+# Global headers (domain null) are not managed.
 - name: Plan web headers
   vars:
+    _existing: "{{ marvin_list | rejectattr('domain', 'none') | list }}"
     _plan: >-
       {{ web_domains | head1328.uberspace.marvin_children('headers', 'domain')
-         | head1328.uberspace.marvin_plan(marvin_list, ['domain', 'path', 'name'], ['value']) }}
+         | head1328.uberspace.marvin_plan(_existing, ['domain', 'path', 'name'], ['value']) }}
   ansible.builtin.set_fact:
     _web_headers_plan:
       create: "{{ _plan.create + _plan.modify | map(attribute='desired') | list }}"

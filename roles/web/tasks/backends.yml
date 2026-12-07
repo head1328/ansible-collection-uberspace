@@ -6,10 +6,12 @@
     marvin_list_path: webbackends/
 
 # Marvin offers no PATCH for backends, updates run as delete plus create.
+# Global backends (domain null, e.g. the default APACHE backend) are not managed.
 - name: Plan web backends
   vars:
     _desired: "{{ web_domains | head1328.uberspace.marvin_children('backends', 'domain', {'port': none, 'remove_prefix': false}) }}"
-    _plan: "{{ _desired | head1328.uberspace.marvin_plan(marvin_list, ['domain', 'path'], ['destination', 'port', 'remove_prefix']) }}"
+    _existing: "{{ marvin_list | rejectattr('domain', 'none') | list }}"
+    _plan: "{{ _desired | head1328.uberspace.marvin_plan(_existing, ['domain', 'path'], ['destination', 'port', 'remove_prefix']) }}"
   ansible.builtin.set_fact:
     _web_backends_plan:
       create: "{{ _plan.create + _plan.modify | map(attribute='desired') | list }}"
