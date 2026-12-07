@@ -1,0 +1,22 @@
+DOCUMENTATION:
+  name: marvin_mail_forwards
+  short_description: Flatten mail users into forwards
+  version_added: 0.1.0
+  author: head1328
+  description:
+    - Accepts declared users with forwards as strings and API users with forwards as dicts.
+  options:
+    _input:
+      description: Mail users with C(name), C(domain) and C(forwards).
+      type: list
+      elements: dict
+      required: true
+
+EXAMPLES: |
+  forwards: "{{ marvin_list | head1328.uberspace.marvin_mail_forwards }}"
+
+RETURN:
+  _value:
+    description: One dict with C(domain), C(user) and C(destination) per forward.
+    type: list
+    elements: dict

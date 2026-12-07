@@ -1,0 +1,40 @@
+DOCUMENTATION:
+  name: marvin_plan
+  short_description: Diff desired against existing Marvin API resources
+  version_added: 0.1.0
+  author: head1328
+  description:
+    - Matches items by the values of O(keys).
+    - Related objects returned as dicts by the API are compared by their C(name).
+  positional: existing, keys, compare
+  options:
+    _input:
+      description: Desired items.
+      type: list
+      elements: dict
+      required: true
+    existing:
+      description: Existing items as returned by the Marvin API.
+      type: list
+      elements: dict
+      required: true
+    keys:
+      description: Fields that identify an item.
+      type: list
+      elements: str
+      required: true
+    compare:
+      description: Fields whose difference turns a matched item into a modification.
+      type: list
+      elements: str
+      default: []
+
+EXAMPLES: |
+  plan: "{{ web_domains | head1328.uberspace.marvin_plan(marvin_list, ['name']) }}"
+
+RETURN:
+  _value:
+    description: >-
+      Dict with C(create) (desired items without match), C(delete) (existing items without match)
+      and C(modify) (list of C({desired, existing}) pairs).
+    type: dict

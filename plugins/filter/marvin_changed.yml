@@ -1,0 +1,25 @@
+DOCUMENTATION:
+  name: marvin_changed
+  short_description: Fields of a desired item that differ from the existing one
+  version_added: 0.1.0
+  author: head1328
+  description:
+    - Related objects returned as dicts by the API are compared by their C(name).
+  positional: existing
+  options:
+    _input:
+      description: Desired item.
+      type: dict
+      required: true
+    existing:
+      description: Existing item as returned by the Marvin API.
+      type: dict
+      required: true
+
+EXAMPLES: |
+  patch: "{{ asteroid_settings | head1328.uberspace.marvin_changed(asteroid) }}"
+
+RETURN:
+  _value:
+    description: The fields of the desired item whose value differs.
+    type: dict

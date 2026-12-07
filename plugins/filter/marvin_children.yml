@@ -1,0 +1,35 @@
+DOCUMENTATION:
+  name: marvin_children
+  short_description: Flatten child lists of parent items
+  version_added: 0.1.0
+  author: head1328
+  description:
+    - Returns every item of C(parent[attr]) with the parent's C(name) in O(parent_field).
+  positional: attr, parent_field, defaults
+  options:
+    _input:
+      description: Parent items with a C(name).
+      type: list
+      elements: dict
+      required: true
+    attr:
+      description: Attribute of the parent holding the child list.
+      type: str
+      required: true
+    parent_field:
+      description: Field that receives the parent's name.
+      type: str
+      required: true
+    defaults:
+      description: Values for fields a child does not set.
+      type: dict
+      default: {}
+
+EXAMPLES: |
+  backends: "{{ web_domains | head1328.uberspace.marvin_children('backends', 'domain', {'port': none}) }}"
+
+RETURN:
+  _value:
+    description: The children, each extended by the parent's name.
+    type: list
+    elements: dict

@@ -1,0 +1,20 @@
+DOCUMENTATION:
+  name: marvin_sshkey
+  short_description: Split an OpenSSH public key line
+  version_added: 0.1.0
+  author: head1328
+  description:
+    - Turns a public key line into the fields of a Marvin SSH key request.
+  options:
+    _input:
+      description: Public key line, C(<type> <key> [comment]).
+      type: str
+      required: true
+
+EXAMPLES: |
+  key: "{{ 'ssh-ed25519 AAAA... me@example.org' | head1328.uberspace.marvin_sshkey }}"
+
+RETURN:
+  _value:
+    description: Dict with C(key_type), C(key) and C(key_comment).
+    type: dict
