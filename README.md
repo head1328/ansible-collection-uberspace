@@ -78,6 +78,10 @@ web_domains:
         name: X-Frame-Options
         value: DENY
 
+web_htpasswd:
+  - name: staging
+    hash: "{{ vault_web_htpasswd['staging'] }}"
+
 mail_domains:
   - name: example.com
     users:
@@ -94,6 +98,10 @@ go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are 
 
 Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
 `0600`. Undeclared units are only removed with `marvin_purge: true`, and only if this collection created them.
+
+`web_htpasswd` writes `/var/www/virtual/<username>/.htpasswd` for Basic Auth in `.htaccess`. The hashes are used as
+given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed with `marvin_purge: true`, and only if
+this collection created it.
 
 Mail passwords are only sent when a user is created. Keep them in an encrypted `host_vars/<username>/vault.yml`.
 

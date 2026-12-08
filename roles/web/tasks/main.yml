@@ -6,3 +6,6 @@
 
 - name: Web headers
   ansible.builtin.import_tasks: headers.yml
+
+- name: Web htpasswd
+  ansible.builtin.import_tasks: htpasswd.yml

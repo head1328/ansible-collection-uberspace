@@ -1,0 +1,1 @@
+_web_htpasswd_path: "/var/www/virtual/{{ ansible_user }}/.htpasswd"
