@@ -1,0 +1,43 @@
+# Uberspace points the docroot of a new domain at html. A domain with files
+# gets its own directory instead. Files not declared there are left alone.
+- name: Check docroots with files
+  ansible.builtin.stat:
+    path: "{{ _web_virtual_dir }}/{{ item.name }}"
+    follow: false
+  loop: "{{ _web_domains_with_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _web_docroots
+
+- name: Remove default docroot symlinks
+  ansible.builtin.file:
+    path: "{{ item.stat.path }}"
+    state: absent
+  loop: >-
+    {{ _web_docroots.results | selectattr('stat.islnk', 'defined') | selectattr('stat.islnk')
+       | selectattr('stat.lnk_source', 'equalto', _web_virtual_dir ~ '/html') }}
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Create docroots
+  ansible.builtin.file:
+    path: "{{ _web_virtual_dir }}/{{ item.name }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ _web_domains_with_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _web_docroots_created
+
+# In check mode a new docroot is not created, so nothing can be copied into it.
+- name: Copy docroot files
+  ansible.builtin.copy:
+    src: "{{ item.1.src }}"
+    dest: "{{ _web_virtual_dir }}/{{ item.0.name }}/{{ item.1.dest }}"
+    mode: "0644"
+  loop: "{{ _web_domains_with_files | subelements('files') }}"
+  loop_control:
+    label: "{{ item.0.name }}/{{ item.1.dest }}"
+  when: >-
+    not (ansible_check_mode and item.0.name in
+         (_web_docroots_created.results | selectattr('changed') | map(attribute='item.name')))

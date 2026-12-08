@@ -77,6 +77,10 @@ web_domains:
       - path: /
         name: X-Frame-Options
         value: DENY
+  - name: downloads.example.com
+    files:
+      - src: "{{ inventory_dir }}/../files/downloads.example.com/.htaccess"
+        dest: .htaccess
 
 web_htpasswd:
   - name: staging
@@ -98,6 +102,9 @@ go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are 
 
 Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
 `0600`. Undeclared units are only removed with `marvin_purge: true`, and only if this collection created them.
+
+A domain with `files` gets its own docroot `/var/www/virtual/<username>/<domain>` instead of the default symlink to
+`html`, and the files are copied into it. Other files in the docroot are left alone.
 
 `web_htpasswd` writes `/var/www/virtual/<username>/.htpasswd` for Basic Auth in `.htaccess`. The hashes are used as
 given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed with `marvin_purge: true`, and only if

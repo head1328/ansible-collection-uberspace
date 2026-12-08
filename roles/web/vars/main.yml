@@ -1,1 +1,3 @@
-_web_htpasswd_path: "/var/www/virtual/{{ ansible_user }}/.htpasswd"
+_web_virtual_dir: "/var/www/virtual/{{ ansible_user }}"
+_web_htpasswd_path: "{{ _web_virtual_dir }}/.htpasswd"
+_web_domains_with_files: "{{ web_domains | selectattr('files', 'defined') | list }}"

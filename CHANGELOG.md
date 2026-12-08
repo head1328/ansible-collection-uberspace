@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `web_htpasswd` writes `/var/www/virtual/<user>/.htpasswd` for Basic
   Auth in `.htaccess`, with hashes from the inventory.
+- `files` on a web domain gives it its own docroot instead of the
+  default symlink to `html` and copies the files into it.
 
 ## [0.1.0] - 2026-12-07
 

@@ -1,6 +1,9 @@
 - name: Web domains
   ansible.builtin.import_tasks: domains.yml
 
+- name: Web docroot files
+  ansible.builtin.import_tasks: files.yml
+
 - name: Web backends
   ansible.builtin.import_tasks: backends.yml
 
