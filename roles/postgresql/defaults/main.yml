@@ -1,0 +1,2 @@
+# Additional PostgreSQL databases, each name prefixed with "<username>_"
+postgresql_databases: []

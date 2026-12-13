@@ -1,0 +1,35 @@
+- name: Check database names
+  ansible.builtin.assert:
+    that: item is match(ansible_user ~ '_[a-z0-9_]+$')
+    fail_msg: "{{ item }} must start with {{ ansible_user }}_"
+    quiet: true
+  loop: "{{ postgresql_databases }}"
+
+# psql reads the credentials from ~/.pgpass.
+- name: List databases
+  ansible.builtin.command:
+    argv:
+      - psql
+      - --tuples-only
+      - --no-align
+      - --command
+      - "SELECT datname FROM pg_database WHERE datname LIKE '{{ ansible_user }}\\_%' ORDER BY datname"
+  register: _postgresql_list
+  changed_when: false
+  check_mode: false
+
+- name: Plan databases
+  ansible.builtin.set_fact:
+    _postgresql_existing: "{{ _postgresql_list.stdout_lines | select | list }}"
+
+- name: Add databases
+  ansible.builtin.command:
+    argv: [uberspace, tool, postgresql, database, add, "{{ item }}"]
+  loop: "{{ postgresql_databases | difference(_postgresql_existing) }}"
+  changed_when: true
+
+# Dropping a database loses its data, so marvin_purge does not apply here.
+- name: Report undeclared databases
+  ansible.builtin.debug:
+    msg: "{{ _postgresql_existing | difference(postgresql_databases) }}"
+  when: _postgresql_existing | difference(postgresql_databases) | length > 0
