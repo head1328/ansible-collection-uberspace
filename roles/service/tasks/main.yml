@@ -4,6 +4,24 @@
     state: directory
     mode: "0755"
 
+# workdir uses the systemd specifier %h for the home directory.
+- name: Check service workdirs
+  ansible.builtin.stat:
+    path: "{{ item.workdir | regex_replace('^%h', '~') }}"
+  loop: "{{ service_units | selectattr('workdir', 'defined') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: _service_workdirs
+
+- name: Create missing service workdirs
+  ansible.builtin.file:
+    path: "{{ item.item.workdir | regex_replace('^%h', '~') }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ _service_workdirs.results | rejectattr('stat.exists') }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
 - name: Write service units
   ansible.builtin.template:
     src: service.j2

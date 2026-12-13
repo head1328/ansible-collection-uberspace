@@ -107,7 +107,8 @@ PostgreSQL databases are added with `uberspace tool postgresql database add`. Un
 removed, since dropping them loses data.
 
 Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
-`0600`. Undeclared units are only removed with `marvin_purge: true`, and only if this collection created them.
+`0600`. A missing `workdir` is created. Undeclared units are only removed with `marvin_purge: true`, and only if this
+collection created them.
 
 A domain with `files` gets its own docroot `/var/www/virtual/<username>/<domain>` instead of the default symlink to
 `html`, and the files are copied into it. Other files in the docroot are left alone. `files: []` only creates the
