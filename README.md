@@ -104,7 +104,8 @@ Services are systemd user units in `~/.config/systemd/user`. Their `environment`
 `0600`. Undeclared units are only removed with `marvin_purge: true`, and only if this collection created them.
 
 A domain with `files` gets its own docroot `/var/www/virtual/<username>/<domain>` instead of the default symlink to
-`html`, and the files are copied into it. Other files in the docroot are left alone.
+`html`, and the files are copied into it. Other files in the docroot are left alone. `files: []` only creates the
+docroot, e.g. for content deployed by rsync.
 
 `web_htpasswd` writes `/var/www/virtual/<username>/.htpasswd` for Basic Auth in `.htaccess`. The hashes are used as
 given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed with `marvin_purge: true`, and only if
