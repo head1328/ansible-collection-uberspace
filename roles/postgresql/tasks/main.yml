@@ -33,3 +33,18 @@
   ansible.builtin.debug:
     msg: "{{ _postgresql_existing | difference(postgresql_databases) }}"
   when: _postgresql_existing | difference(postgresql_databases) | length > 0
+
+- name: Read PostgreSQL credentials
+  ansible.builtin.slurp:
+    src: ~/.pgpass
+  register: _postgresql_pgpass
+  no_log: true
+
+# .pgpass escapes ":" and "\" in the password with a backslash.
+- name: Set PostgreSQL password
+  ansible.builtin.set_fact:
+    postgresql_password: >-
+      {{ (_postgresql_pgpass.content | b64decode).splitlines()
+         | select('match', '^[^:]*:[^:]*:[^:]*:' ~ ansible_user ~ ':') | first
+         | regex_replace('^(?:[^:]*:){4}', '') | replace('\\:', ':') | replace('\\\\', '\\') }}
+  no_log: true

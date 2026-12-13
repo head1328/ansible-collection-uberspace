@@ -104,7 +104,8 @@ Types the API does not accept (currently e.g. post-quantum `ssh-mldsa44-ed25519`
 go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are left untouched.
 
 PostgreSQL databases are added with `uberspace tool postgresql database add`. Undeclared databases are reported, never
-removed, since dropping them loses data.
+removed, since dropping them loses data. The role reads the password from `~/.pgpass` into `postgresql_password`.
+In a URL it needs `postgresql_password | urlencode | replace('/', '%2F')`.
 
 Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
 `0600`. A missing `workdir` is created. Undeclared units are only removed with `marvin_purge: true`, and only if this
