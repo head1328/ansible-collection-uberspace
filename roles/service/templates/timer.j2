@@ -1,0 +1,9 @@
+# Managed by head1328.uberspace.service
+[Unit]
+Description={{ item.name }}
+
+[Timer]
+OnCalendar={{ item.schedule }}
+
+[Install]
+WantedBy=timers.target

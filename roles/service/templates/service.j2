@@ -3,12 +3,17 @@
 Description={{ item.name }}
 
 [Service]
+{% if item.schedule is defined %}
+Type=oneshot
+{% endif %}
 ExecStart={{ item.command }}
 {% if item.workdir is defined %}
 WorkingDirectory={{ item.workdir }}
 {% endif %}
 EnvironmentFile=%h/.config/systemd/user/{{ item.name }}.env
+{% if item.schedule is not defined %}
 Restart=on-failure
 
 [Install]
 WantedBy=default.target
+{% endif %}

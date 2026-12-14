@@ -1,0 +1,2 @@
+# Additional MariaDB databases, each name prefixed with "<username>_"
+mariadb_databases: []

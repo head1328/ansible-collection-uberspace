@@ -60,12 +60,18 @@ tool_versions:
 postgresql_databases:
   - <username>_example
 
+mariadb_databases:
+  - <username>_example
+
 service_units:
   - name: example
     command: "%h/example/example --port 8080"
     workdir: "%h/example"
     environment:
       EXAMPLE_TOKEN: "{{ vault_example_token }}"
+  - name: example-cleanup
+    command: "%h/example/example cleanup"
+    schedule: "*:0/15"
 
 web_domains:
   - name: example.com
@@ -107,9 +113,13 @@ PostgreSQL databases are added with `uberspace tool postgresql database add`. Un
 removed, since dropping them loses data. The role reads the password from `~/.pgpass` into `postgresql_password`.
 In a URL it needs `postgresql_password | urlencode | replace('/', '%2F')`.
 
+MariaDB databases are added with `CREATE DATABASE` and, like PostgreSQL databases, never removed. The role reads the
+password from the `[client]` section of `~/.my.cnf` into `mariadb_password`.
+
 Services are systemd user units in `~/.config/systemd/user`. Their `environment` goes into a separate file with mode
 `0600`. A missing `workdir` is created. Undeclared units are only removed with `marvin_purge: true`, and only if this
-collection created them.
+collection created them. A service with `schedule` runs as a oneshot unit, started by a timer with `OnCalendar=` set to
+the `schedule` value. Removing `schedule` removes the timer.
 
 A domain with `files` gets its own docroot `/var/www/virtual/<username>/<domain>` instead of the default symlink to
 `html`, and the files are copied into it. Other files in the docroot are left alone. `files: []` only creates the

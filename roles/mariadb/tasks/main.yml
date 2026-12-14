@@ -1,0 +1,49 @@
+- name: Check database names
+  ansible.builtin.assert:
+    that: item is match(ansible_user ~ '_[a-z0-9_]+$')
+    fail_msg: "{{ item }} must start with {{ ansible_user }}_"
+    quiet: true
+  loop: "{{ mariadb_databases }}"
+
+# mariadb reads the credentials from ~/.my.cnf.
+- name: List databases
+  ansible.builtin.command:
+    argv:
+      - mariadb
+      - --batch
+      - --skip-column-names
+      - --execute
+      - "SHOW DATABASES LIKE '{{ ansible_user }}\\_%'"
+  register: _mariadb_list
+  changed_when: false
+  check_mode: false
+
+- name: Plan databases
+  ansible.builtin.set_fact:
+    _mariadb_existing: "{{ _mariadb_list.stdout_lines | select | list }}"
+
+- name: Add databases
+  ansible.builtin.command:
+    argv: [mariadb, --execute, "CREATE DATABASE `{{ item }}`"]
+  loop: "{{ mariadb_databases | difference(_mariadb_existing) }}"
+  changed_when: true
+
+# Dropping a database loses its data, so marvin_purge does not apply here.
+- name: Report undeclared databases
+  ansible.builtin.debug:
+    msg: "{{ _mariadb_existing | difference(mariadb_databases) }}"
+  when: _mariadb_existing | difference(mariadb_databases) | length > 0
+
+- name: Read MariaDB credentials
+  ansible.builtin.command:
+    argv: [my_print_defaults, client]
+  register: _mariadb_defaults
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Set MariaDB password
+  ansible.builtin.set_fact:
+    mariadb_password: >-
+      {{ _mariadb_defaults.stdout_lines | select('match', '^--password=') | first | regex_replace('^--password=', '') }}
+  no_log: true

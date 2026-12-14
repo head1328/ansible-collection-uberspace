@@ -1,2 +1,2 @@
-# Systemd user services: name, command and optional workdir and environment
+# Systemd user services: name, command and optional workdir, environment and schedule (OnCalendar)
 service_units: []
