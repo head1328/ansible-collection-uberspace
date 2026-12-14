@@ -57,6 +57,10 @@ ssh_keys:
 tool_versions:
   php: "<version>"
 
+php_ini:
+  example:
+    memory_limit: 512M
+
 postgresql_databases:
   - <username>_example
 
@@ -108,6 +112,9 @@ mail_domains:
 SSH keys of a type the Marvin API accepts are managed via the API.
 Types the API does not accept (currently e.g. post-quantum `ssh-mldsa44-ed25519`)
 go into a marked block in `~/.ssh/authorized_keys`. Lines outside the block are left untouched.
+
+Each `php_ini` entry becomes `~/.config/php/<name>.ini`, read by PHP-FPM and the CLI. PHP-FPM is reloaded when a file
+changes. Undeclared files are only removed with `marvin_purge: true`, and only if this collection created them.
 
 PostgreSQL databases are added with `uberspace tool postgresql database add`. Undeclared databases are reported, never
 removed, since dropping them loses data. The role reads the password from `~/.pgpass` into `postgresql_password`.

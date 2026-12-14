@@ -6,7 +6,9 @@
     - head1328.uberspace.asteroid
     - head1328.uberspace.ssh
     - head1328.uberspace.tool
+    - head1328.uberspace.php
     - head1328.uberspace.postgresql
+    - head1328.uberspace.mariadb
     - head1328.uberspace.mariadb
     - head1328.uberspace.service
     - head1328.uberspace.web

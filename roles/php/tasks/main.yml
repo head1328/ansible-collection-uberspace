@@ -1,0 +1,47 @@
+- name: Create PHP config directory
+  ansible.builtin.file:
+    path: ~/.config/php
+    state: directory
+    mode: "0755"
+
+- name: Write PHP ini files
+  ansible.builtin.template:
+    src: ini.j2
+    dest: "~/.config/php/{{ item.key }}.ini"
+    mode: "0644"
+  loop: "{{ php_ini | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: _php_ini_files
+
+- name: Find managed PHP ini files
+  ansible.builtin.find:
+    paths: ~/.config/php
+    patterns: "*.ini"
+    contains: "; Managed by head1328.uberspace.php"
+  register: _php_managed
+
+- name: Plan PHP ini files
+  ansible.builtin.set_fact:
+    _php_undeclared: >-
+      {{ _php_managed.files | map(attribute='path') | map('basename') | map('regex_replace', '[.]ini$', '')
+         | difference(php_ini.keys() | list) }}
+
+- name: Report undeclared PHP ini files
+  ansible.builtin.debug:
+    var: _php_undeclared
+  when: not marvin_purge and _php_undeclared | length > 0
+
+- name: Remove undeclared PHP ini files
+  ansible.builtin.file:
+    path: "~/.config/php/{{ item }}.ini"
+    state: absent
+  loop: "{{ _php_undeclared if marvin_purge else [] }}"
+  register: _php_removed
+
+# The CLI reads ~/.config/php on every start, PHP-FPM only after a reload.
+- name: Reload PHP-FPM
+  ansible.builtin.command:
+    argv: [uberspace, web, php, reload]
+  when: _php_ini_files is changed or _php_removed is changed
+  changed_when: true
