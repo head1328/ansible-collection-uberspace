@@ -1,0 +1,31 @@
+- name: Check home file paths
+  ansible.builtin.assert:
+    that:
+      - item.dest is not match('/')
+      - "'..' not in item.dest.split('/')"
+    fail_msg: "{{ item.dest }} must be relative to the home directory"
+    quiet: true
+  loop: "{{ home_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Create home file directories
+  ansible.builtin.file:
+    path: "~/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ home_files | map(attribute='dest') | map('dirname') | select | unique }}"
+  register: _home_dirs_created
+
+# In check mode a new directory is not created, so nothing can be copied into it.
+- name: Copy home files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "~/{{ item.dest }}"
+    mode: "{{ item.mode | default('0644') }}"
+  loop: "{{ home_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when: >-
+    not (ansible_check_mode and (item.dest | dirname) in
+         (_home_dirs_created.results | selectattr('changed') | map(attribute='item')))

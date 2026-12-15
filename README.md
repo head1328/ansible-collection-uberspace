@@ -102,6 +102,11 @@ web_htpasswd:
 web_logs:
   - caddy-access
 
+home_files:
+  - src: "{{ inventory_dir }}/../files/bin/backup.sh"
+    dest: bin/backup.sh
+    mode: "0755"
+
 mail_domains:
   - name: example.com
     users:
@@ -139,6 +144,9 @@ docroot, e.g. for content deployed by rsync.
 `web_htpasswd` writes `/var/www/virtual/<username>/.htpasswd` for Basic Auth in `.htaccess`. The hashes are used as
 given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed with `marvin_purge: true`, and only if
 this collection created it.
+
+`home_files` copies files into the home directory, `dest` relative to `~`, missing directories are created. `mode`
+defaults to `0644`. Other files there are left alone, and a file removed from `home_files` stays on the asteroid.
 
 `web_logs` enables the named logs from `uberspace web log list`. Undeclared logs are reported, and only disabled with
 `marvin_purge: true`, which also deletes their files.
