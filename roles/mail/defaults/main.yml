@@ -1,1 +1,2 @@
 mail_domains: []
+mail_sieve_server: "{{ ansible_host | default(inventory_hostname) }}"

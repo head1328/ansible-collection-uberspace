@@ -107,6 +107,7 @@ mail_domains:
         keep_forwards: true
         forwards:
           - info@example.org
+        sieve: "{{ lookup('file', inventory_dir ~ '/../files/mail/info@example.com.sieve') }}"
 ```
 
 SSH keys of a type the Marvin API accepts are managed via the API.
@@ -137,6 +138,10 @@ given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed w
 this collection created it.
 
 Mail passwords are only sent when a user is created. Keep them in an encrypted `host_vars/<username>/vault.yml`.
+
+A mail user with `sieve` gets that script as the active Sieve script `main`, uploaded via ManageSieve with
+`sieve-connect` on `mail_sieve_server` (default `ansible_host`). This needs the user's `password`. Without `sieve`,
+existing scripts are left alone.
 
 ## Development
 

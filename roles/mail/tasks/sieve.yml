@@ -1,0 +1,83 @@
+- name: Check sieve user
+  ansible.builtin.assert:
+    that: _mail_sieve_user.password is defined
+    fail_msg: "{{ _mail_sieve_user.name }}@{{ _mail_sieve_user.domain }} needs a password for sieve"
+    quiet: true
+
+- name: Set sieve connection
+  ansible.builtin.set_fact:
+    _mail_sieve_argv:
+      - sieve-connect
+      - --server
+      - "{{ mail_sieve_server }}"
+      - --user
+      - "{{ _mail_sieve_user.name }}@{{ _mail_sieve_user.domain }}"
+      - --passwordfd
+      - "0"
+
+# The password goes to stdin to keep it out of the process list.
+- name: List sieve scripts
+  ansible.builtin.command:
+    argv: "{{ _mail_sieve_argv + ['--list'] }}"
+    stdin: "{{ _mail_sieve_user.password }}"
+  register: _mail_sieve_list
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Download sieve script
+  ansible.builtin.command:
+    argv: "{{ _mail_sieve_argv + ['--download', '--remotesieve', 'main', '--localsieve', '-'] }}"
+    stdin: "{{ _mail_sieve_user.password }}"
+  register: _mail_sieve_download
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when: _mail_sieve_list.stdout_lines | select('match', '^"main"( ACTIVE)?$') | length > 0
+
+- name: Plan sieve script
+  ansible.builtin.set_fact:
+    _mail_sieve_upload: >-
+      {{ (_mail_sieve_download.stdout | default('') | replace('\r\n', '\n') | trim) != (_mail_sieve_user.sieve | trim) }}
+    _mail_sieve_activate: "{{ '\"main\" ACTIVE' not in _mail_sieve_list.stdout_lines }}"
+
+- name: Upload sieve script
+  when: _mail_sieve_upload
+  block:
+    - name: Create sieve script file
+      ansible.builtin.tempfile:
+        suffix: .sieve
+      register: _mail_sieve_file
+      changed_when: false
+      check_mode: false
+
+    - name: Write sieve script file
+      ansible.builtin.copy:
+        content: "{{ _mail_sieve_user.sieve | trim }}\n"
+        dest: "{{ _mail_sieve_file.path }}"
+        mode: "0600"
+      changed_when: false
+      check_mode: false
+
+    - name: Upload sieve script
+      ansible.builtin.command:
+        argv: "{{ _mail_sieve_argv + ['--upload', '--localsieve', _mail_sieve_file.path, '--remotesieve', 'main'] }}"
+        stdin: "{{ _mail_sieve_user.password }}"
+      changed_when: true
+      no_log: true
+  always:
+    - name: Remove sieve script file
+      ansible.builtin.file:
+        path: "{{ _mail_sieve_file.path }}"
+        state: absent
+      changed_when: false
+      check_mode: false
+      when: _mail_sieve_file.path is defined
+
+- name: Activate sieve script
+  ansible.builtin.command:
+    argv: "{{ _mail_sieve_argv + ['--activate', '--remotesieve', 'main'] }}"
+    stdin: "{{ _mail_sieve_user.password }}"
+  changed_when: true
+  no_log: true
+  when: _mail_sieve_activate
