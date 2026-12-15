@@ -2,3 +2,6 @@ web_domains: []
 
 # Basic Auth users for /var/www/virtual/<user>/.htpasswd: name and hash (e.g. from htpasswd -nB)
 web_htpasswd: []
+
+# Names from `uberspace web log list`, e.g. caddy-access, apache-error
+web_logs: []

@@ -99,6 +99,9 @@ web_htpasswd:
   - name: staging
     hash: "{{ vault_web_htpasswd['staging'] }}"
 
+web_logs:
+  - caddy-access
+
 mail_domains:
   - name: example.com
     users:
@@ -136,6 +139,9 @@ docroot, e.g. for content deployed by rsync.
 `web_htpasswd` writes `/var/www/virtual/<username>/.htpasswd` for Basic Auth in `.htaccess`. The hashes are used as
 given, e.g. from `htpasswd -nB <name>`. Without users the file is only removed with `marvin_purge: true`, and only if
 this collection created it.
+
+`web_logs` enables the named logs from `uberspace web log list`. Undeclared logs are reported, and only disabled with
+`marvin_purge: true`, which also deletes their files.
 
 Mail passwords are only sent when a user is created. Keep them in an encrypted `host_vars/<username>/vault.yml`.
 

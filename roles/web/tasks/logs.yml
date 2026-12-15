@@ -1,0 +1,43 @@
+- name: List web logs
+  ansible.builtin.command:
+    argv: [uberspace, web, log, list]
+  register: _web_logs_list
+  changed_when: false
+  check_mode: false
+
+- name: Plan web logs
+  vars:
+    _rows: >-
+      {{ _web_logs_list.stdout_lines
+         | select('match', '^\s*\S+\s+\S+\s+(True|False)\s*$')
+         | map('trim') | map('regex_replace', '\s+', ' ') | map('split', ' ') }}
+  ansible.builtin.set_fact:
+    _web_logs_known: "{{ _rows | map('first') | list }}"
+    _web_logs_enabled: "{{ _rows | selectattr(2, 'eq', 'True') | map('first') | list }}"
+
+- name: Check web log names
+  ansible.builtin.assert:
+    that: item in _web_logs_known
+    fail_msg: "{{ item }} is not one of {{ _web_logs_known | join(', ') }}"
+    quiet: true
+  loop: "{{ web_logs }}"
+
+- name: Enable web logs
+  ansible.builtin.command:
+    argv: [uberspace, web, log, enable, "{{ item }}"]
+  loop: "{{ web_logs | difference(_web_logs_enabled) }}"
+  changed_when: true
+
+- name: Report undeclared web logs
+  ansible.builtin.debug:
+    msg: "{{ _web_logs_enabled | difference(web_logs) }}"
+  when:
+    - not marvin_purge
+    - _web_logs_enabled | difference(web_logs) | length > 0
+
+# Disabling a log deletes its files.
+- name: Disable undeclared web logs
+  ansible.builtin.command:
+    argv: [uberspace, web, log, disable, "{{ item }}"]
+  loop: "{{ _web_logs_enabled | difference(web_logs) if marvin_purge else [] }}"
+  changed_when: true

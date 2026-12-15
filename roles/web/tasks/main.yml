@@ -12,3 +12,6 @@
 
 - name: Web htpasswd
   ansible.builtin.import_tasks: htpasswd.yml
+
+- name: Web logs
+  ansible.builtin.import_tasks: logs.yml
